@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="hi-Latn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Game aur Chat</title>
+<meta name="claude:search" content="A puzzle app with an arrow escape puzzle and a tic-tac-toe (zero kaata) board. Text is in Hinglish.">
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--tx:#1d1b2e;--mut:#6b6880;--ac:#5b47e0;--on:#fff;--ln:#dddaf0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#13121c;--card:#1e1c2b;--tx:#efeefa;--mut:#a5a2bb;--ac:#9a89ff;--on:#13121c;--ln:#35324a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#13121c;--card:#1e1c2b;--tx:#efeefa;--mut:#a5a2bb;--ac:#9a89ff;--on:#13121c;--ln:#35324a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+main{max-width:460px;height:100%;margin:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+button,input{font:inherit;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);color:var(--tx)}
+button.on,.go{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.row{display:flex;gap:8px}.row>*{flex:1}.row .go{flex:0 0 auto}input{min-width:0}
+section{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}[hidden]{display:none!important}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;width:100%;margin:auto}
+#board button{aspect-ratio:1;font-size:2.6rem;font-weight:700;color:var(--ac);padding:0}
+p{margin:0;text-align:center;color:var(--mut)}
+#list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.m{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:8px 12px;max-width:85%;align-self:flex-start;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;border-color:var(--ac)}.m b{display:block;font-size:.75rem;color:var(--ac)}
+h1{margin:0;font-size:1.3rem;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#old{display:grid;gap:5px;max-width:360px;width:100%;margin:auto}
+#grid button{aspect-ratio:1;padding:0;font-size:1.6rem;color:var(--ac)}
+#grid button.no{border-color:#e5484d;background:#e5484d33}
+#home,#play2{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+#home button{padding:18px;border-radius:24px;font-weight:700;font-size:1.2rem}small{display:block;font-weight:400;font-size:.85rem}
+.big{font-size:5rem;text-align:center;color:var(--ac)}.bar{display:flex;justify-content:space-between;align-items:center}
+#svg{flex:1;min-height:0;width:100%;touch-action:manipulation}
+#svg g{stroke:var(--tx);stroke-width:.16;fill:none;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;transition:opacity .25s}
+#svg g.no{stroke:#e5484d}#svg g.gone{opacity:0;pointer-events:none}#svg .hit{stroke:transparent;stroke-width:.9}
+</style></head><body><main>
+<h1 id="title">Teer Raasta</h1>
+<div class="row"><button id="ta" class="on">➡️ Arrow</button><button id="tg">⭕ Zero Kaata</button></div>
+<p id="net">Jud raha hai…</p>
+<section id="arrow">
+<div id="home"><button id="daily">📅 Aaj ki puzzle<small id="date"></small></button><div class="big">➳</div><button class="go" id="play">Khelo<small id="lv"></small></button><p>Banaya: <b>Mohammad Ayaan Bhelim</b></p></div>
+<div id="play2" hidden><div class="bar"><button id="back">‹ Home</button><span id="info"></span><span id="hearts"></span></div><svg id="svg"></svg><button id="again">Dobara shuru</button><p>Credit: Mohammad Ayaan Bhelim</p></div>
+</section>
+<section id="lock" hidden><p id="lt"></p><input id="pin" type="password" autocomplete="off" maxlength="64" aria-label="Secret code"><button class="go" id="open">Kholo</button></section>
+<section id="game" hidden><p id="st"></p><div id="board"></div><button id="new">Naya game</button></section>
+<section id="chat" hidden><input id="name" placeholder="Apna naam likhiye" maxlength="20" aria-label="Naam"><div id="list"></div><div class="row"><input id="msg" placeholder="Message…" maxlength="500" aria-label="Message"><button class="go" id="send">Bhejo</button></div></section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const me=load("id")||Math.random().toString(36).slice(2);save("id",me);
+$("name").value=load("name")||"";$("name").oninput=e=>save("name",e.target.value);
+const fresh=()=>({b:"---------",t:"X",x:"",o:"",xn:"",on:""});
+let db=null,g=fresh(),ready=false,busy=false;
+const nm=()=>$("name").value.trim()||"Dost";
+const win=b=>{for(const l of["012","345","678","036","147","258","048","246"]){const[a,c,d]=[...l].map(i=>b[i]);if(a!="-"&&a==c&&a==d)return a}return b.includes("-")?"":"draw"};
+function draw(){
+ [...$("board").children].forEach((c,i)=>c.textContent=g.b[i]=="-"?"":g.b[i]);
+ const w=win(g.b),who=s=>(s=="X"?g.xn:g.on)||s;
+ $("st").textContent=w=="draw"?"Barabar raha!":w?who(w)+" ("+w+") jeet gaye! 🎉":who(g.t)+" ("+g.t+") ki baari";
+}
+async function put(n){
+ if(!db){g=n;draw();return}
+ busy=true;
+ try{await db.doc("game/ttt").set(n);g=n;draw()}catch(e){$("st").textContent="Chaal save nahi hui. Aapko likhne ki permission chahiye."}
+ busy=false;
+}
+for(let i=0;i<9;i++){const c=document.createElement("button");c.setAttribute("aria-label","Khaana "+(i+1));c.onclick=()=>{
+ if(!ready||busy||g.b[i]!="-"||win(g.b))return;
+ const n={...g},k=g.t=="X"?"x":"o";
+ if(db){
+  if(n[k]&&n[k]!=me){$("st").textContent="Abhi dost ki baari hai";return}
+  if(!n[k]&&n[k=="x"?"o":"x"]==me){$("st").textContent="Dost ki chaal ka intezaar karein";return}
+  n[k]=me;n[k+"n"]=nm();
+ }
+ n.b=g.b.slice(0,i)+g.t+g.b.slice(i+1);n.t=g.t=="X"?"O":"X";put(n)};$("board").append(c)}
+$("new").onclick=()=>{if(ready&&!busy)put(fresh())};
+const show=s=>{for(const i of["arrow","game","lock","chat"])$(i).hidden=i!=s;$("ta").className=s=="arrow"?"on":"";$("tg").className=s=="game"?"on":"";if(s=="chat")$("list").scrollTop=1e9};
+$("ta").onclick=()=>show("arrow");$("tg").onclick=()=>show("game");
+let key=null,rows=[],turn=0,hold;
+const enc=new TextEncoder(),b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function paint(){
+ const mine=++turn,k=key,out=[];
+ if(k)for(const m of rows){
+  if(!m.c)continue;
+  const e=document.createElement("div"),b=document.createElement("b");e.className="m"+(m.u==me?" me":"");
+  try{const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:un(m.iv)},k,un(m.c))));b.textContent=d.n;e.append(b,String(d.t))}catch(x){e.textContent="🔒 Alag code wala message"}
+  out.push(e);
+ }
+ if(mine!=turn)return;
+ $("list").replaceChildren(...out);$("list").scrollTop=1e9;
+}
+const T=$("title");
+T.onpointerdown=()=>{hold=setTimeout(()=>{$("pin").value="";$("lt").textContent="Secret code daaliye (kam se kam 10 akshar)";show("lock")},2000)};
+T.onpointerup=T.onpointerleave=T.onpointercancel=()=>clearTimeout(hold);
+T.oncontextmenu=e=>e.preventDefault();
+$("open").onclick=async()=>{const v=$("pin").value;if(v.length<10){$("lt").textContent="Kam se kam 10 akshar daaliye";return}
+ try{const base=await crypto.subtle.importKey("raw",enc.encode(v),"PBKDF2",false,["deriveKey"]);
+  key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode("arrow-439dbb8b"),iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+ catch(x){$("lt").textContent="Is phone par chat nahi khul sakti";return}
+ $("pin").value="";show("chat");paint()};
+try{localStorage.removeItem("pin")}catch(e){}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){key=null;$("msg").value="";show("arrow");paint()}});
+const D=[[0,-1],[1,0],[0,1],[-1,0]];
+let N,arr,occ,hearts,level=+load("level")||1,daily=false;
+const day=new Date().toLocaleDateString("en-CA");
+$("date").textContent=day;
+const rng=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const inside=(x,y)=>(x-(N-1)/2)**2+(y-(N-1)/2)**2<=(N/2)**2;
+const ray=(x,y,d)=>{const o=[];for(x+=D[d][0],y+=D[d][1];x>=0&&y>=0&&x<N&&y<N;x+=D[d][0],y+=D[d][1])o.push(y*N+x);return o};
+function build(seed){
+ const R=rng(seed);arr=[];occ=Array(N*N).fill(-1);
+ for(let n=0;n<N*N*30;n++){
+  let x=Math.floor(R()*N),y=Math.floor(R()*N);const d=Math.floor(R()*4),r=ray(x,y,d);
+  if(!inside(x,y)||occ[y*N+x]>=0||r.some(c=>occ[c]>=0))continue;
+  const cells=[[x,y]],used=new Set([y*N+x,...r]),len=3+Math.floor(R()*9);let dir=(d+2)%4;
+  while(cells.length<len){
+   const opts=[dir,dir,(dir+1)%4,(dir+3)%4].filter(k=>{const a=x+D[k][0],b=y+D[k][1];return a>=0&&b>=0&&a<N&&b<N&&inside(a,b)&&occ[b*N+a]<0&&!used.has(b*N+a)&&(cells.length>1||k==(d+2)%4)});
+   if(!opts.length)break;
+   dir=opts[Math.floor(R()*opts.length)];x+=D[dir][0];y+=D[dir][1];used.add(y*N+x);cells.push([x,y]);
+  }
+  if(cells.length<2)continue;
+  cells.forEach(([a,b])=>occ[b*N+a]=arr.length);arr.push({cells,d,gone:false});
+ }
+}
+function make(){
+ N=daily?18:Math.min(9+level,22);
+ build(daily?+day.replace(/-/g,""):level*7919);hearts=3;
+ const S=$("svg"),E=(t,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ S.setAttribute("viewBox","-.6 -.6 "+(N+.2)+" "+(N+.2));
+ S.replaceChildren(...arr.map((a,i)=>{
+  const g=E("g",{}),[x,y]=a.cells[0],[dx,dy]=D[a.d],path="M"+[...a.cells].reverse().join(" L");
+  g.append(E("path",{d:path,class:"hit"}),E("path",{d:path}),E("path",{d:`M${x-dx*.3-dy*.25},${y-dy*.3+dx*.25} L${x+dx*.15},${y+dy*.15} L${x-dx*.3+dy*.25},${y-dy*.3-dx*.25}`}));
+  g.onclick=()=>{
+   if(a.gone||!hearts)return;
+   const h=a.cells[0];
+   if(ray(h[0],h[1],a.d).some(c=>occ[c]>=0)){g.classList.add("no");setTimeout(()=>g.classList.remove("no"),400);hearts--;status();return}
+   a.gone=true;a.cells.forEach(([p,q])=>occ[q*N+p]=-1);g.classList.add("gone");
+   if(arr.every(z=>z.gone)){if(!daily){level++;save("level",level)}setTimeout(()=>{make();if(daily)home()},600)}
+  };return g}));
+ status();
+}
+function status(){$("info").textContent=hearts?(daily?"Aaj ki puzzle":"Level "+level):"Dil khatam! Dobara shuru karein";$("hearts").textContent="❤️".repeat(hearts);$("lv").textContent="Level "+level}
+const open2=d=>{daily=d;make();$("home").hidden=true;$("play2").hidden=false};
+function home(){$("play2").hidden=true;$("home").hidden=false;$("lv").textContent="Level "+level}
+$("play").onclick=()=>open2(false);$("daily").onclick=()=>open2(true);$("back").onclick=home;$("again").onclick=make;home();
+let sending=false;
+async function send(){
+ const t=$("msg").value.trim();if(!t||sending||!key)return;
+ if(!db){$("net").textContent="Chat abhi uplabdh nahi hai.";return}
+ sending=true;
+ try{const iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify({t,n:nm()})));
+  await db.doc("messages/"+Date.now()+me).set({c:b64(c),iv:b64(iv),u:me,ts:Date.now()});$("msg").value=""}
+ catch(e){$("net").textContent="Message nahi gaya. Likhne ki permission chahiye."}
+ sending=false;
+}
+$("send").onclick=send;$("msg").onkeydown=e=>{if(e.key=="Enter"&&!e.isComposing)send()};
+function offline(){db=null;ready=true;$("net").textContent="Online nahi juda: game isi phone par do log khel sakte hain.";draw()}
+(async()=>{
+ const timer=setTimeout(offline,10000);
+ try{if(window.FIREBASE_CONFIG){firebase.initializeApp(window.FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}}catch(e){db=null}
+ if(!db){clearTimeout(timer);offline();return}
+ const fail=()=>{clearTimeout(timer);$("net").textContent="Data load nahi hua. Page dobara kholiye."};
+ db.doc("game/ttt").onSnapshot(s=>{clearTimeout(timer);ready=true;$("net").textContent="Online ✓";g=s.exists?{...s.data()}:fresh();draw()},fail);
+ db.collection("messages").orderBy("ts","desc").limit(100).onSnapshot(q=>{
+  rows=q.docs.map(d=>d.data()).reverse();paint()},fail);
+})();
+draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>

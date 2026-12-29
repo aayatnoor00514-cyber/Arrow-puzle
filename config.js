@@ -1,0 +1,1 @@
+window.FIREBASE_CONFIG={apiKey:"AIzaSyD2WNfDt8MKuVG_IorZ56rP0yJI53lkolM",authDomain:"arrow-puzle-d4add.firebaseapp.com",projectId:"arrow-puzle-d4add",storageBucket:"arrow-puzle-d4add.firebasestorage.app",messagingSenderId:"627053162064",appId:"1:627053162064:web:8e0ed9e488902e046fab55"};
