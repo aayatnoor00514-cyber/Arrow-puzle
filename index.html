@@ -36,13 +36,14 @@ h1{margin:0;font-size:1.3rem;text-align:center;user-select:none;-webkit-user-sel
 #win{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
 #pic,#art{width:100%;max-height:60%;border-radius:20px;object-fit:cover}
 #art{aspect-ratio:1;display:grid;place-items:center;font-size:6rem;background:linear-gradient(#8fd3ff,#b9f0a8)}
+*{-webkit-tap-highlight-color:transparent}#svg{user-select:none;-webkit-user-select:none;outline:none}
 </style></head><body><main>
 <h1 id="title">Teer Raasta</h1>
 <div class="row"><button id="ta" class="on">➡️ Arrow</button><button id="tg">⭕ Zero Kaata</button></div>
 
 <section id="arrow">
 <div id="home"><button id="daily">📅 Aaj ki puzzle<small id="date"></small></button><div class="big">➳</div><button class="go" id="play">Khelo<small id="lv"></small></button><p>Banaya: <b>Mohammad Ayaan Bhelim</b></p></div>
-<div id="play2" hidden><div class="bar"><button id="back">‹ Home</button><span id="info"></span><span id="hearts"></span></div><svg id="svg"></svg><div id="win" hidden><div id="art"></div><img id="pic" alt="Inaam ki tasveer"><p>Shabash! Puzzle hal ho gayi 🎉</p><button class="go" id="next">Aage badho</button></div><div class="row"><button id="zout">➖ Zoom</button><button id="zin">➕ Zoom</button></div><button id="again">Dobara shuru</button><p>Credit: Mohammad Ayaan Bhelim</p></div>
+<div id="play2" hidden><div class="bar"><button id="back">‹ Home</button><span id="info"></span><span id="hearts"></span></div><svg id="svg"></svg><div id="win" hidden><div id="art"></div><img id="pic" alt="Inaam ki tasveer"><p>Shabash! Puzzle hal ho gayi 🎉</p><button class="go" id="next">Aage badho</button></div><button id="again">Dobara shuru</button><p>Credit: Mohammad Ayaan Bhelim</p></div>
 </section>
 <section id="lock" hidden><p id="lt"></p><input id="pin" type="password" autocomplete="off" maxlength="64" aria-label="Secret code"><button class="go" id="open">Kholo</button></section>
 <section id="game" hidden><p id="st"></p><div id="board"></div><button id="new">Naya game</button></section>
@@ -169,8 +170,6 @@ SV.onpointermove=e=>{const q=pts.get(e.pointerId);if(!q)return;const ox=q.x,oy=q
  else if(moved){const k=SV.getScreenCTM().a;V.x-=(q.x-ox)/k;V.y-=(q.y-oy)/k;view()}};
 for(const n of["pointerup","pointercancel","pointerleave"])SV.addEventListener(n,e=>{pts.delete(e.pointerId);gap=0});
 SV.addEventListener("click",e=>{if(moved)e.stopPropagation()},true);
-const mid=f=>{const r=SV.getBoundingClientRect();zoom(f,r.x+r.width/2,r.y+r.height/2)};
-$("zin").onclick=()=>mid(.7);$("zout").onclick=()=>mid(1.4);
 addEventListener("devicemotion",e=>{const a=e.acceleration;if(a&&Math.hypot(a.x||0,a.y||0,a.z||0)>15&&(!$("chat").hidden||!$("lock").hidden)){key=null;$("msg").value="";show("arrow");paint()}});
 addEventListener("online",()=>{if(!db)location.reload()});
 function status(){$("info").textContent=hearts?(daily?"Aaj ki puzzle":"Level "+level):"Dil khatam! Dobara shuru karein";$("hearts").textContent="❤️".repeat(hearts);$("lv").textContent="Level "+level}
